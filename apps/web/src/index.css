@@ -1,0 +1,584 @@
+@import "tailwindcss";
+@import "@xterm/xterm/css/xterm.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  :root {
+  /* Brand: the Block mark. The same in both themes, so the icon does not change with the theme. */
+  --brand-ink: #0a0a0a;
+  --brand-paper: #ffffff;
+  --brand-edge: #2c2c30;
+    --ease-out-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-bounce: cubic-bezier(0.2, 0, 0, 1.5);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--primary) 28%, transparent);
+    color: var(--foreground);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
+    @apply border-border outline-ring/50;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-hover);
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Ultra-thin horizontal scrollbar for editor & terminal tab strips */
+.tabs-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+
+.tabs-scrollbar::-webkit-scrollbar {
+  height: 2px;
+}
+
+.tabs-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tabs-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 9999px;
+}
+
+.tabs-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: var(--primary);
+}
+
+/* Agent mode shows chats only: file links in the conversation stay as plain text. */
+[data-file-links="off"] [data-file-link] {
+  pointer-events: none;
+  text-decoration: none;
+  color: inherit;
+  background: transparent;
+}
+
+@layer components {
+  /* Tactile button press feedback */
+  .btn-tactile {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 140ms var(--ease-out-snappy);
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+/* Kumo type scale (Cloudflare design system) */
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 1.3333;
+  --text-sm: 13px;
+  --text-sm--line-height: 1.4286;
+  --text-base: 14px;
+  --text-base--line-height: 1.5;
+  --text-lg: 16px;
+  --text-lg--line-height: 1.5;
+  --default-transition-duration: 100ms;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-wordmark: "Plus Jakarta Sans", var(--font-sans);
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-control: var(--control);
+  --color-line: var(--line);
+  --color-hairline: var(--hairline);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-sunken: var(--sunken);
+  --color-border-strong: var(--border-strong);
+  --color-faint: var(--faint);
+  --color-primary-hover: var(--primary-hover);
+  --color-success: var(--success);
+  --color-success-fg: var(--success-fg);
+  --color-warning: var(--warning);
+  --color-warning-fg: var(--warning-fg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+  --color-info-fg: var(--info-fg);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --color-neon: var(--neon);
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --color-glass-thin-bg: var(--glass-thin-bg);
+  --color-glass-strong-bg: var(--glass-strong-bg);
+  --color-glass-border: var(--glass-border);
+  --color-glass-bg: var(--glass-bg);
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes shimmer {
+  from {
+    background-position: 200% 0;
+    }
+  to {
+    background-position: -200% 0;
+    }
+  }
+}
+
+/*
+ * Kumo palette (Cloudflare design system), mapped onto the shadcn variable names.
+ * Surfaces step through canvas (98.75%) > elevated (98%) > recessed (96%); controls are white
+ * with a 10% black ring instead of a border. Brand is oklch(0.5772 0.2324 260) blue.
+ */
+:root {
+  --background: #fcfcfc;
+  --foreground: oklch(21% 0.006 285.885);
+  --card: #fff;
+  --card-foreground: oklch(21% 0.006 285.885);
+  --popover: #fff;
+  --popover-foreground: oklch(21% 0.006 285.885);
+  --primary: oklch(0.5772 0.2324 260);
+  --primary-foreground: #fff;
+  --primary-hover: oklch(48.8% 0.243 264.376);
+  --secondary: oklch(97% 0 0);
+  --secondary-foreground: oklch(21% 0.006 285.885);
+  --muted: oklch(97% 0 0);
+  --muted-foreground: oklch(55.6% 0 0);
+  --faint: oklch(70.8% 0 0);
+  --accent: oklch(97% 0 0);
+  --accent-foreground: oklch(14.5% 0 0);
+  --destructive: oklch(63.7% 0.237 25.331);
+  --border: oklch(93.5% 0 0);
+  --border-strong: oklch(87% 0 0);
+  --control: #fff;
+  --line: oklch(14.5% 0 0 / 0.1);
+  --hairline: oklch(93.5% 0 0);
+  --input: oklch(14.5% 0 0 / 0.1);
+  --ring: oklch(15% 0 0);
+  --surface: #f5f5f5;
+  --surface-hover: #ececec;
+  --sunken: oklch(96% 0 0);
+  --success: oklch(59.6% 0.145 163.225);
+  --success-fg: oklch(43.2% 0.095 166.913);
+  --warning: oklch(73.9% 0.177 58.2);
+  --warning-fg: oklch(59.7% 0.144 57.5);
+  --danger-fg: oklch(50.5% 0.213 27.518);
+  --danger-bg: oklch(93.6% 0.032 17.7 / 0.42);
+  --info: oklch(68.5% 0.169 237.323);
+  --info-fg: oklch(42.4% 0.199 265.638);
+  --scrollbar: oklch(87% 0 0);
+  --scrollbar-hover: oklch(70.8% 0 0);
+  --chart-1: oklch(0.5772 0.2324 260);
+  --chart-2: oklch(68.5% 0.169 237.323);
+  --chart-3: oklch(59.6% 0.145 163.225);
+  --chart-4: oklch(73.9% 0.177 58.2);
+  --chart-5: oklch(63.7% 0.237 25.331);
+  --radius: 0.5rem;
+  --sidebar: #f5f5f5;
+  --sidebar-foreground: oklch(21% 0.006 285.885);
+  --sidebar-primary: oklch(0.5772 0.2324 260);
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: oklch(97% 0 0);
+  --sidebar-accent-foreground: oklch(14.5% 0 0);
+  --sidebar-border: oklch(93.5% 0 0);
+  --sidebar-ring: oklch(15% 0 0);
+  --shadow-edge: oklch(0% 0 0 / 0.12);
+  --shadow-drop: oklch(0% 0 0 / 0.08);
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 1px 2px -1px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.06);
+  --neon: oklch(80% 0.22 145);
+  --glass-bg: oklch(99% 0 0 / 0.55);
+  --glass-border: oklch(15% 0 0 / 0.08);
+  --glass-strong-bg: rgb(255 255 255 / 0.7);
+  --glass-thin-bg: rgb(255 255 255 / 0.45);
+}
+
+.dark {
+  --background: #191919;
+  --foreground: oklch(97% 0 0);
+  --card: #191919;
+  --card-foreground: oklch(97% 0 0);
+  --popover: #222222;
+  --popover-foreground: oklch(97% 0 0);
+  --primary: color-mix(in oklch, oklch(0.5772 0.2324 260), black 10%);
+  --primary-foreground: #fff;
+  --primary-hover: oklch(48.8% 0.243 264.376);
+  --secondary: oklch(26.9% 0 0);
+  --secondary-foreground: oklch(97% 0 0);
+  --muted: oklch(26.9% 0 0);
+  --muted-foreground: oklch(70.8% 0 0);
+  --faint: oklch(55.6% 0 0);
+  --accent: oklch(26.9% 0 0);
+  --accent-foreground: oklch(98.5% 0 0);
+  --destructive: oklch(57.7% 0.245 27.325);
+  --border: oklch(26.9% 0 0);
+  --border-strong: oklch(37.1% 0 0);
+  --control: #222222;
+  --line: oklch(37.1% 0 0);
+  --hairline: oklch(26.9% 0 0);
+  --input: oklch(32% 0 0);
+  --ring: oklch(93.5% 0 0);
+  --surface: #191919;
+  --surface-hover: oklch(26.9% 0 0);
+  --sunken: #191919;
+  --success: oklch(76.5% 0.177 163.223);
+  --success-fg: oklch(90.5% 0.093 164.15);
+  --warning: oklch(64.5% 0.168 50);
+  --warning-fg: oklch(75% 0.183 55.934);
+  --danger-fg: oklch(70.4% 0.191 22.216);
+  --danger-bg: oklch(42.9% 0.176 28.7 / 0.17);
+  --info: oklch(68.5% 0.169 237.323);
+  --info-fg: oklch(70.7% 0.165 254.624);
+  --scrollbar: oklch(37.1% 0 0);
+  --scrollbar-hover: oklch(43.9% 0 0);
+  --chart-1: color-mix(in oklch, oklch(0.5772 0.2324 260), white 15%);
+  --chart-2: oklch(68.5% 0.169 237.323);
+  --chart-3: oklch(76.5% 0.177 163.223);
+  --chart-4: oklch(64.5% 0.168 50);
+  --chart-5: oklch(57.7% 0.245 27.325);
+  --sidebar: #191919;
+  --sidebar-foreground: oklch(97% 0 0);
+  --sidebar-primary: color-mix(in oklch, oklch(0.5772 0.2324 260), black 10%);
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: oklch(26.9% 0 0);
+  --sidebar-accent-foreground: oklch(98.5% 0 0);
+  --sidebar-border: oklch(26.9% 0 0);
+  --sidebar-ring: oklch(93.5% 0 0);
+  --shadow-edge: oklch(100% 0 0 / 0.1);
+  --shadow-drop: oklch(0% 0 0 / 0.3);
+  --shadow-border: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-border-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  --neon: oklch(80% 0.22 145);
+  --glass-bg: rgb(28 28 28 / 0.55);
+  --glass-border: rgb(255 255 255 / 0.08);
+  --glass-strong-bg: rgb(28 28 28 / 0.6);
+  --glass-thin-bg: rgb(21 21 21 / 0.45);
+}
+
+/* Kumo surface: a 1px ring plus a faint outer halo, as on the tiles in the Kumo showcase. */
+.kumo-halo {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0 0 4px color-mix(in oklch, var(--foreground) 3%, transparent);
+}
+
+/* Floating surfaces (menus, popovers, dialogs): edge ring plus soft drop shadow. */
+.kumo-float {
+  box-shadow:
+    0 0 0 1px var(--shadow-edge),
+    0 8px 24px -4px var(--shadow-drop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile:active:not(:disabled) {
+    transform: none;
+  }
+}
+/* Kumo primary button for hand-rolled <button> elements: brand gradient, 10% darker ring, top highlight. */
+.kumo-btn-primary {
+  color: #fff;
+  background-image: linear-gradient(to bottom, color-mix(in oklch, var(--primary), white 15%), var(--primary));
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--primary), black 10%),
+    inset 0 1px 0 0 color-mix(in oklch, var(--primary), white 30%),
+    0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+@media (hover: hover) {
+  .kumo-btn-primary:hover:not(:disabled) {
+    background-image: linear-gradient(to bottom, color-mix(in oklch, var(--primary), white 30%), color-mix(in oklch, var(--primary), white 8%));
+  }
+}
+
+/* Kumo field: white control, 10% ring, focus ring at 50%. */
+.kumo-field {
+  background-color: var(--control);
+  box-shadow: 0 0 0 1px var(--line), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.kumo-field:focus-within {
+  box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--ring) 50%, transparent);
+}
+
+/* Crisper icon strokes at small sizes: bold Phosphor weight (set in IconContext) with geometric precision. */
+svg {
+  shape-rendering: geometricPrecision;
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+    scrollbar-width: none;
+}
+
+@utility mask-radial-fade {
+    mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+
+@utility mask-b-fade {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+@utility glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.45);
+}
+
+@utility glass-strong {
+    background: var(--glass-strong-bg);
+    backdrop-filter: blur(16px);
+}
+
+@utility glass-thin {
+    background: var(--glass-thin-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+}
+
+@utility press {
+    transition: transform 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* A sent prompt (lib/prompt-enter.ts) fades in from just below where it sits. */
+@keyframes prompt-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.prompt-in {
+  animation: prompt-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* New blocks of a streaming reply (message-parts Fresh) rise in once, when they first appear. */
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.block-in {
+  animation: block-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-in,
+  .block-in {
+    animation: none;
+  }
+}
+/* The thinking row blurs in. */
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+.blur-in {
+  animation: blur-in 0.45s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .blur-in {
+    animation: none;
+  }
+}
+
+/* Landing page (routes/LandingPage.tsx). Geist and Geist Mono are loaded in index.html for this
+   page only; the IDE keeps its own faces. */
+.landing {
+  --line: oklch(14.5% 0 0 / 0.065);
+  font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-feature-settings: "ss01";
+}
+.dark .landing {
+  --line: oklch(100% 0 0 / 0.08);
+}
+.landing .font-mono,
+.landing code,
+.landing pre,
+.landing .plot text {
+  font-family: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.landing ::selection {
+  background: color-mix(in oklch, var(--primary), transparent 75%);
+}
+.landing .split-m {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.landing .split-w {
+  display: inline-block;
+  will-change: transform;
+}
+/* The real capture fades out at its foot instead of being cut by the section rule. */
+.landing-fade-foot {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 98%);
+}
+/* The "how it works" diagram (components/landing/plots.tsx). */
+.plot text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: currentColor;
+  stroke: none;
+}
+.plot .url { font-size: 13px; }
+.plot .strong { font-weight: 600; font-size: 13px; font-family: var(--font-sans); }
+.plot .mute { opacity: 0.55; }
+.plot .guide { stroke-dasharray: 1 4; opacity: 0.55; }
+.plot .center { stroke-dasharray: 9 3 1 3; opacity: 0.3; }
+.plot .fallback { stroke-dasharray: 5 4; opacity: 0.75; }
+.plot .accent { stroke: var(--primary); }
+.plot text.accent-text, .plot tspan.accent-text { fill: var(--primary); }
+.plot .fill-bg { fill: var(--background); }
+.plot .hatch { opacity: 0.45; }
+.plot .accent-hatch { color: var(--primary); opacity: 0.55; }
+.plot text.knock { stroke: var(--background); stroke-width: 6px; paint-order: stroke; }
+.plot [data-on] {
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.plot[data-step="0"] [data-on~="0"],
+.plot[data-step="1"] [data-on~="1"],
+.plot[data-step="2"] [data-on~="2"],
+.plot[data-step="3"] [data-on~="3"] {
+  opacity: 1;
+}
+.plot .flow { stroke-dasharray: 3 6; animation: plot-flow 1.1s linear infinite; }
+.plot .packet {
+  fill: var(--primary);
+  stroke: var(--background);
+  stroke-width: 1.5px;
+  offset-path: var(--p);
+  offset-rotate: 0deg;
+  animation: plot-packet 3.2s linear infinite;
+}
+@keyframes plot-flow { to { stroke-dashoffset: -9; } }
+@keyframes plot-packet {
+  0% { offset-distance: 0%; opacity: 0; }
+  10%, 90% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plot .flow { animation: none; }
+  .plot .packet { animation: none; opacity: 0; }
+  .plot [data-on] { transition: none; }
+}

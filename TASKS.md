@@ -30,7 +30,7 @@
 - [x] **Job 4.4:** Implement `EmailAdapter` (HTML digest via SMTP/Resend)
 
 ## Task 5: Web Dashboard & Wildcard Builder (`apps/web`)
-- [ ] **Job 5.1:** Port `apps/web` shell (shadcn/ui, Monaco, xterm) from `E:\Projects\browcode`
-- [ ] **Job 5.2:** Build Single-Prompt Launcher + Interactive Clarifier modal
-- [ ] **Job 5.3:** Build Wildcard Workflow visual DAG builder & cron scheduler
-- [ ] **Job 5.4:** Build `.nightshift/` State Inspector & Morning Report viewer
+- [x] **Job 5.1:** Port `apps/web` shell (shadcn/ui, Monaco, xterm) from `E:\Projects\browcode`
+- [x] **Job 5.2:** Build Single-Prompt Launcher + Interactive Clarifier modal
+- [x] **Job 5.3:** Build Wildcard Workflow visual DAG builder & cron scheduler
+- [x] **Job 5.4:** Build `.nightshift/` State Inspector & Morning Report viewer

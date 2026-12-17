@@ -1,0 +1,45 @@
+# Browcode
+
+> Your local IDE, anywhere. Access your local files, integrated terminal, Git, and AI coding agents from any browser while your code stays on your machine.
+
+Browcode connects a web-based IDE directly to a lightweight local daemon running on your computer or VM over an end-to-end encrypted channel (X25519 key exchange, HKDF, and AES-256-GCM). It uses direct WebRTC data channels when available and falls back to an encrypted WebSocket relay when needed.
+
+## Canonical Links
+
+- Landing & Documentation: https://browcode.sukhjitsingh.tech/
+- Engineering Blog: https://browcode.sukhjitsingh.tech/blog
+- Web IDE Workspace Pairing: https://app.browcode.sukhjitsingh.tech/pair
+- Source Code & Releases: https://github.com/the-sukhsingh/browcode
+- Extended AI Reference: https://browcode.sukhjitsingh.tech/llms-full.txt
+
+## Engineering Articles
+
+- [Introducing Browcode: Your Local IDE, Anywhere](https://browcode.sukhjitsingh.tech/blog/introducing-browcode-local-ide-anywhere): Architecture overview and one-command quick start (`npx browcode .`).
+- [End-to-End Encryption With X25519, HKDF, and AES-256-GCM](https://browcode.sukhjitsingh.tech/blog/end-to-end-encryption-x25519-aes-gcm): URL-fragment secrets, directional keys, and 64-packet anti-replay `SessionCipher`.
+- [Direct WebRTC Data Channels & Relay Fallback](https://browcode.sukhjitsingh.tech/blog/webrtc-data-channels-and-relay-fallback): Signaling, STUN traversal, chunking, and 12-hour reconnect tokens.
+- [AI Coding Agents in the Browser](https://browcode.sukhjitsingh.tech/blog/ai-coding-agents-in-the-browser): OpenCode 1.x integration, Claude/Codex/Gemini/Kiro support, tool approvals, and local API key storage.
+- [Monaco Editor & Sandboxed Filesystem RPC](https://browcode.sukhjitsingh.tech/blog/monaco-editor-and-local-filesystem-rpc): `fs.*` JSON-RPC methods, path traversal protection, and live file watching.
+- [Integrated PTY Terminal & Git Source Control](https://browcode.sukhjitsingh.tech/blog/integrated-terminal-and-git-source-control): `node-pty` + `xterm.js` streaming and local Git diffs/commits.
+- [TypeScript Monorepo & Zod RPC Architecture](https://browcode.sukhjitsingh.tech/blog/protocol-design-and-monorepo-architecture): Shared `@browcode/protocol` schemas and split landing/app builds.
+
+## Quick Start
+
+1. Run `npx browcode .` inside any project folder on a machine with Node.js 20+.
+2. Open the printed pairing URL in your desktop browser or scan the terminal QR code from your phone.
+3. Edit files, run terminal commands, review Git diffs, and collaborate with AI coding agents from the same workspace.
+
+## Core Features
+
+- **Code Editor**: Full Monaco-based editor with file explorer and quick open; saves go straight to local disk.
+- **AI Coding Agents**: Works with OpenCode, Claude, Codex, Gemini, and Kiro in the same project, with streamed reasoning, tool approvals, file attachments (`@`), and checkpoints.
+- **Integrated Terminal**: Local PTY shell (`xterm.js`) using your machine's shell, installed tools, and environment variables.
+- **Source Control**: Review diffs, stage changes, and commit with your existing Git setup.
+- **End-to-End Encryption**: Pairing secrets travel in the URL fragment (`/connect#<token>`), never sent to the relay. Sessions are encrypted with X25519, HKDF, and AES-256-GCM.
+
+## Frequently Asked Questions
+
+- **What do I need to get started?** Node.js 20 or newer on the machine holding your project, plus Git if you use the source control panel.
+- **Can I use Browcode from my phone?** Yes. Scan the terminal QR code to open the workspace in your mobile browser with no app install required.
+- **Where does my code live?** On the machine running the Browcode daemon. The browser fetches files on demand and writes edits back to that folder.
+- **What can the relay see?** Only the room ID, frame sizes, and timing. All file contents, terminal output, and agent conversations are end-to-end encrypted.
+- **Do I have to pair again after a refresh?** No. The browser stores a reconnect token valid for 12 hours by default.

@@ -1,0 +1,215 @@
+.pf {
+  .ss-stage {
+    --ss-accent: var(--primary);
+    --ss-font: Geist, "Segoe UI", sans-serif;
+    color: var(--ss-text-strong);
+    background: transparent;
+    overflow: visible;
+  }
+  .pf-browser,
+  .pf-term {
+    position: absolute;
+    width: 100%;
+    box-shadow: var(--ss-shadow-hero);
+    inset: 0;
+    will-change: transform;
+  }
+  .pf-term .ss-window__bar {
+    border-bottom: 1px solid transparent;
+  }
+  .pf-term .ss-window__body {
+    display: flex;
+    flex-direction: column;
+  }
+  .pf-history {
+    margin-bottom: 20px;
+    color: #b9bfcd;
+  }
+  .pf-history > div:last-child {
+    margin-top: 6px;
+  }
+  .pf-status {
+    display: flex;
+    justify-content: space-between;
+    background: #ffffff0d;
+    color: #a9b3ca;
+    margin-top: auto;
+    font:
+      12px/28px "Geist Mono",
+      monospace;
+    padding: 0 20px;
+  }
+  .pf-busy {
+    width: 100px;
+    justify-content: center;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pf-connect {
+    will-change: transform;
+  }
+  .pf-composer {
+    position: absolute;
+    bottom: 20px;
+    left: 24px;
+    right: 24px;
+  }
+  .pf-term-body {
+    padding: 24px 28px;
+
+    color: #f4f5fc;
+    font:
+      14px/1.7 "Geist Mono",
+      Consolas,
+      monospace;
+  }
+  .pf-output {
+    margin-top: 20px;
+  }
+  .pf-output .ok {
+    display: block;
+    margin-bottom: 14px;
+    color: #8be6bd;
+  }
+  .pf-output div span {
+    display: inline-block;
+    color: #989eac;
+    width: 12ch;
+  }
+  .pf-pair {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .pf-pair strong {
+    font-size: 18px;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .pf-field,
+  .pf-connect {
+    display: flex;
+    align-items: center;
+    width: min(82%, 286px);
+    height: 40px;
+    border-radius: 9px;
+    font-size: 14px;
+  }
+  .pf-field {
+    padding: 0 12px;
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+    color: var(--ss-text-faint);
+  }
+  .pf-field[data-filled] {
+    box-shadow:
+      inset 0 0 0 1px var(--ss-accent),
+      0 0 0 3px var(--ss-accent-soft);
+    color: var(--ss-text-strong);
+    font-family: "Geist Mono", Consolas, monospace;
+  }
+  .pf-connect {
+    justify-content: center;
+    gap: 8px;
+    color: #fff;
+    font-weight: 500;
+    background: linear-gradient(color-mix(in srgb, var(--primary), white 18%), var(--primary));
+    box-shadow:
+      inset 0 1px 1px #ffffff38,
+      0 0 0 1px var(--primary);
+  }
+  .pf-connect[data-pressed] {
+    transform: scale(0.98);
+  }
+  .pf-agent {
+    padding: 24px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .pf-head,
+  .pf-source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+  .pf-agent .pf-question {
+    margin: 22px 0 16px auto;
+    width: fit-content;
+  }
+  .pf-source {
+    margin-top: 16px;
+    font-size: 13px;
+  }
+  .pf-source b {
+    font-size: 11px;
+    color: #408aff;
+  }
+  .pf-source span {
+    color: var(--ss-text);
+  }
+  .pf-rest {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+  }
+  .ss-stage[data-layout="compact"] {
+    .pf-composer {
+      display: none;
+    }
+    .pf-term-body {
+      padding: 6px;
+      font-size: 12px;
+      line-height: 19px;
+    }
+    .pf-history,
+    .pf-output .ok {
+      margin-bottom: 6px;
+    }
+    .pf-output {
+      margin-top: 8px;
+    }
+    .pf-status {
+      line-height: 22px;
+    }
+    .pf-pair {
+      gap: 8px;
+    }
+    .pf-pair strong {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+    .pf-field,
+    .pf-connect {
+      height: 35px;
+      font-size: 13px;
+    }
+    .pf-agent {
+      padding: 14px;
+      font-size: 13px;
+    }
+    .pf-agent .pf-question {
+      margin: 16px 0 12px auto;
+    }
+  }
+}
+.pf .pf-scene {
+  position: absolute;
+  inset: 0;
+}
+.pf .pf-output[aria-hidden="true"] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf .pf-output {
+    transition: opacity 0.18s ease-out;
+  }
+  .pf .pf-connect {
+    transition: transform 135ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}

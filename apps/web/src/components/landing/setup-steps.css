@@ -1,0 +1,292 @@
+/* hallmark · v2.0.0 · genre: modern-minimal · theme: browcode (preserved) · scope: component
+ * critique: gave each of the 3 stage cards a distinct silhouette (dark CLI, offset pairing sheet, centered receipt card).
+ */
+
+.hw-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.hw-grid :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.hw-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hw-node-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.hw-node {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--quiet));
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.hw-connector {
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed var(--border-soft);
+  margin-right: -24px;
+}
+
+.hw-title {
+  font-family: var(--font-wordmark);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.hw-body {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sub);
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+
+.hw-stage {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.hw-stage-box {
+  width: 100%;
+  border-radius: 20px;
+  background: var(--quiet);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+  --ss-accent: var(--primary);
+  --ss-font: var(--font-sans);
+  --ss-mono: var(--font-mono);
+}
+
+/* Card 1: Dark CLI terminal */
+.hw-stage-dark .ss-stage {
+  background:
+    radial-gradient(ellipse at 100% 115%, color-mix(in srgb, var(--primary) 28%, transparent), transparent 64%),
+    var(--ss-canvas);
+}
+
+.hw-cli {
+  position: absolute;
+  inset: 0;
+  padding: 20px 16px 20px 20px;
+  background:
+    radial-gradient(ellipse at 100% 115%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 64%),
+    var(--ss-canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Card 2: Soft blue-washed backdrop */
+.hw-stage-pair {
+  background: linear-gradient(
+    145deg,
+    var(--quiet) 22%,
+    color-mix(in srgb, var(--primary) 13%, var(--quiet))
+  );
+}
+
+/* Card 3: Soft emerald-tinted backdrop */
+.hw-stage-work .ss-stage {
+  background:
+    radial-gradient(circle at 86% 16%, color-mix(in srgb, var(--ss-success) 14%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--quiet) 0%, color-mix(in srgb, var(--border-soft) 55%, var(--quiet)) 100%);
+}
+
+.hw-cli-prompt {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ss-line);
+  font-size: 13px;
+}
+
+.hw-cli-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Card 2: Offset pairing sheet bleeding right + bottom */
+.hw-pair-sheet {
+  position: absolute;
+  inset: 20px -16px -16px 24px;
+  padding: 20px 32px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--ss-surface);
+}
+
+.hw-pair-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-surface-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.hw-pair-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.hw-btn-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-rest {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  width: 1px;
+  height: 1px;
+}
+
+/* Card 3: Centered workspace receipt card */
+.hw-receipt {
+  position: absolute;
+  inset: 24px 24px -16px;
+  padding: 20px 20px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--ss-surface);
+  overflow: hidden;
+}
+
+.hw-receipt-band {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--primary);
+}
+
+.hw-receipt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hw-branch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ss-text-strong);
+}
+
+.hw-receipt-stat {
+  font-family: var(--font-wordmark);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--ss-text-strong);
+}
+
+.hw-track {
+  position: relative;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--ss-line);
+}
+
+.hw-track-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 9999px;
+  background: var(--primary);
+  transform-origin: left;
+  transform: scaleX(0.3);
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hw-track-fill[data-phase="1"] {
+  transform: scaleX(0.65);
+}
+
+.hw-track-fill[data-phase="2"] {
+  transform: scaleX(1);
+}
+
+.hw-track-dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--primary);
+  border: 2px solid var(--ss-surface);
+  box-shadow: 0 0 0 1px var(--primary);
+  transform: translate(90px, -50%);
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hw-track-dot[data-phase="1"] {
+  transform: translate(164px, -50%);
+}
+
+.hw-track-dot[data-phase="2"] {
+  transform: translate(250px, -50%);
+}
+
+.hw-receipt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px dashed var(--ss-line);
+  font-size: 12px;
+  color: var(--ss-text);
+}
+
+@media (max-width: 890px) {
+  .hw-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .hw-connector {
+    display: none;
+  }
+  .hw-stage {
+    padding-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-grid * {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

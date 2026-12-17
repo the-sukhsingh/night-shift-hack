@@ -1,0 +1,403 @@
+/* "Four moves from a folder to a session" Stageshow illustration (session-steps-stage.tsx).
+   Scoped under .sss so host utilities never leak into the stage. */
+.sss {
+  & .ss-stage {
+    --ss-accent: var(--primary);
+    --ss-font: Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+    --ss-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden;
+    background:
+      radial-gradient(80% 70% at 88% 12%, color-mix(in oklch, var(--primary) 5%, transparent), transparent 72%),
+      var(--ss-canvas);
+  }
+
+  /* Hero Browser (fills right & bottom, bled cleanly off stage; left margin reserved for satellites) */
+  .sss-browser {
+    position: absolute;
+    top: 24px;
+    left: 156px;
+    width: 404px;
+    height: 456px;
+    z-index: 1;
+    box-shadow: var(--ss-shadow-hero);
+  }
+  .sss-frag {
+    transition: color 0.25s ease;
+  }
+  .sss-frag.is-local {
+    font-weight: 600;
+    color: var(--ss-accent-text);
+  }
+  .sss-url-accent {
+    color: var(--ss-text-strong);
+    font-weight: 500;
+  }
+  .sss-browser-body {
+    position: relative;
+    height: 100%;
+    background: var(--ss-surface);
+    overflow: hidden;
+  }
+  .sss-pane {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sss-pane:not([data-on]) {
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+  }
+
+  /* Content inside Browser sits clear of the left-edge satellites (x >= 136 inside browser) */
+  .sss-browser-content {
+    position: absolute;
+    top: 28px;
+    left: 132px;
+    width: 212px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Step 0: Quiet pairing screen waiting for the link */
+  .sss-wait-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ss-text-strong);
+    letter-spacing: -0.01em;
+  }
+  .sss-wait-sub {
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--ss-text);
+    margin-top: -6px;
+  }
+  .sss-wait-field {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--ss-canvas);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+    font: 11.5px/1 var(--ss-mono);
+    color: var(--ss-text-faint);
+  }
+
+  /* Step 1 & 2: Focused cards inside the browser pane */
+  .sss-view-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ss-text-strong);
+  }
+  .sss-view-icon {
+    color: var(--ss-accent-text);
+    flex: none;
+  }
+  .sss-url-split {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    background: var(--ss-canvas);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+    font: 11.5px/1.3 var(--ss-mono);
+  }
+  .sss-url-path {
+    color: var(--ss-text);
+  }
+  .sss-url-secret {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--ss-accent-soft);
+    color: var(--ss-accent-text);
+    font-weight: 600;
+  }
+  .sss-note-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--ss-text);
+  }
+
+  /* Step 2: Key derivation rows */
+  .sss-key-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sss-key-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--ss-canvas);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+    font-size: 11px;
+    color: var(--ss-text-strong);
+  }
+  .sss-mono-label {
+    font-family: var(--ss-mono);
+    font-weight: 500;
+  }
+  .sss-mono-pill {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--ss-surface);
+    box-shadow: inset 0 0 0 1px var(--ss-line);
+    font: 10.5px/1.3 var(--ss-mono);
+    color: var(--ss-text);
+  }
+
+  /* Step 3: Live IDE workspace */
+  .sss-ide {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .sss-ide-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    width: 364px;
+    height: 36px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--ss-line);
+  }
+  .sss-ide-spacer {
+    flex: 1;
+  }
+  .sss-ide-panes {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .sss-ide-tree {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 3px;
+    width: 116px;
+    padding: 12px 8px;
+    border-right: 1px solid var(--ss-line);
+    background: var(--ss-canvas);
+  }
+  .sss-tree-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 5px;
+  }
+  .sss-tree-item[data-selected] {
+    background: var(--ss-surface);
+    box-shadow: 0 0 0 1px var(--ss-line);
+  }
+  .sss-ts-badge {
+    display: grid;
+    place-items: center;
+    width: 13px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--ss-accent);
+    color: #fff;
+    font: 700 6.5px/1 var(--ss-font);
+    flex: none;
+  }
+  .sss-tree-file {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ss-text-strong);
+  }
+  .sss-ide-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .sss-ide-tab {
+    align-self: flex-start;
+    padding: 8px 12px 7px;
+    border-right: 1px solid var(--ss-line);
+    box-shadow: inset 0 -2px 0 var(--ss-accent);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ss-text-strong);
+  }
+  .sss-ide-code {
+    padding: 10px 0;
+    border-top: 1px solid var(--ss-line);
+    font-size: 11px;
+  }
+
+  /* Daemon terminal satellite (straddles Browser's left edge below the titlebar) */
+  .sss-daemon {
+    position: absolute;
+    top: 104px;
+    left: 24px;
+    width: 236px;
+    height: 146px;
+    z-index: 3;
+    box-shadow: var(--ss-shadow-satellite);
+    transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  }
+  .sss-term-body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 12px 12px;
+    font: 11.5px/1.5 var(--ss-mono);
+    color: #e7e7ea;
+  }
+  .sss-term-code {
+    color: #fff;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .sss-term-frag {
+    color: color-mix(in oklch, var(--primary) 55%, #fff);
+  }
+
+  /* Relay node (bottom-left, below Daemon) */
+  .sss-relay {
+    position: absolute;
+    top: 312px;
+    left: 24px;
+    width: 172px;
+    z-index: 3;
+    transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  }
+  .sss-relay-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ss-text-strong);
+  }
+  .sss-relay-icon {
+    color: var(--ss-icon);
+    flex: none;
+  }
+  .sss-relay[data-active] .sss-relay-icon {
+    color: var(--ss-accent-text);
+  }
+  .sss-relay-dot {
+    width: 6px;
+    height: 6px;
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--ss-ink-4);
+    transition: background-color 0.25s ease;
+  }
+  .sss-relay[data-active] .sss-relay-dot {
+    background: var(--ss-accent);
+  }
+  .sss-relay-status {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--ss-text);
+  }
+
+  /* Quiet fallback connector in Step 3 */
+  .sss-fallback-conn .ss-connector__line,
+  .sss-fallback-conn .ss-connector__arrow {
+    stroke: var(--ss-text-faint);
+    opacity: 0.45;
+  }
+  .sss-fallback-conn .ss-connector__label {
+    color: var(--ss-text);
+  }
+
+  /* Live encrypted packet pulse in Step 3 (below connector pills at z-index 21) */
+  .sss-packet-svg {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .sss-packet-dot {
+    fill: var(--ss-accent);
+    stroke: var(--ss-surface);
+    stroke-width: 1.5px;
+    offset-rotate: 0deg;
+    animation: sss-packet-travel 2.4s cubic-bezier(0.45, 0, 0.1, 1) infinite;
+  }
+
+  /* Compact layout (358 x 340) */
+  & .ss-stage[data-layout="compact"] {
+    .sss-daemon {
+      top: 16px;
+      left: 16px;
+      width: 204px;
+      height: 122px;
+    }
+    .sss-term-body {
+      padding: 8px 10px 10px;
+      font-size: 10.5px;
+      line-height: 1.45;
+    }
+    .sss-relay {
+      top: 20px;
+      left: 248px;
+      width: 94px;
+    }
+    .sss-browser {
+      top: 174px;
+      left: 16px;
+      width: 374px;
+      height: 196px;
+    }
+    .sss-browser-content {
+      top: 16px;
+      left: 18px;
+      width: 306px;
+      gap: 9px;
+    }
+    .sss-ide-bar {
+      width: 342px;
+      height: 30px;
+    }
+    .sss-ide-tree {
+      display: none;
+    }
+  }
+}
+
+@keyframes sss-packet-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sss .sss-packet-dot {
+    animation: none;
+    opacity: 0;
+  }
+}

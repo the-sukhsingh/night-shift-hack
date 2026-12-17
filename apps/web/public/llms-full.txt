@@ -1,0 +1,77 @@
+# Browcode — Full Technical Reference for AI Systems
+
+> Browcode lets you work on a folder on your machine from any browser. A local daemon exposes files, Git, PTY terminals, and AI coding agents over an end-to-end encrypted WebRTC or WebSocket relay channel.
+
+- Website: https://browcode.sukhjitsingh.tech/
+- Engineering Blog: https://browcode.sukhjitsingh.tech/blog
+- Web App: https://app.browcode.sukhjitsingh.tech/pair
+- GitHub: https://github.com/the-sukhsingh/browcode
+- License / Package: `browcode` on npm (`npx browcode .`)
+
+## Deep-Dive Engineering Articles
+
+- https://browcode.sukhjitsingh.tech/blog/introducing-browcode-local-ide-anywhere
+- https://browcode.sukhjitsingh.tech/blog/end-to-end-encryption-x25519-aes-gcm
+- https://browcode.sukhjitsingh.tech/blog/webrtc-data-channels-and-relay-fallback
+- https://browcode.sukhjitsingh.tech/blog/ai-coding-agents-in-the-browser
+- https://browcode.sukhjitsingh.tech/blog/monaco-editor-and-local-filesystem-rpc
+- https://browcode.sukhjitsingh.tech/blog/integrated-terminal-and-git-source-control
+- https://browcode.sukhjitsingh.tech/blog/protocol-design-and-monorepo-architecture
+
+## How Browcode Works
+
+1. **Start Daemon**: Run `npx browcode .` in a project directory. The daemon registers a room on the relay (`wss://relay.browcode.sukhjitsingh.tech/ws`) and prints a pairing URL, pairing code, and terminal QR code.
+2. **Zero-Knowledge Secret Delivery**: The pairing secret is placed in the URL fragment (`/connect#<roomId>.<secret>`). Browsers never transmit URL fragments to servers, so the relay never sees the pairing secret.
+3. **Cryptographic Handshake**: Browser and daemon perform an X25519 Diffie-Hellman key exchange and prove possession of the pairing secret via HMAC, deriving session keys via HKDF.
+4. **Transport Negotiation**: Both peers attempt direct WebRTC data channels. If NAT traversal fails, they fall back to sending AES-256-GCM encrypted frames through the WebSocket relay.
+5. **JSON-RPC Over Encrypted Channel**: The web IDE invokes daemon RPC methods (`fs.*`, `git.*`, `pty.*`, `agent.*`, `session.*`) and receives real-time events (file changes, terminal output, agent message deltas).
+6. **Session Persistence**: After pairing, the browser holds a reconnect token valid for 12 hours by default (configurable via `--session-ttl`), allowing page reloads without re-pairing.
+
+## CLI Options (`browcode [dir] [options]`)
+
+- `-r, --relay <url>`: Relay WebSocket URL (default: `wss://relay.browcode.sukhjitsingh.tech/ws`)
+- `-w, --web <url>`: Web IDE origin URL (default: `https://app.browcode.sukhjitsingh.tech`)
+- `--allow-workspace-switch`: Allow switching folders from the browser UI
+- `--roots <paths>`: Comma-separated allowed workspace root folders
+- `--session-ttl <hours>`: Reconnect token TTL in hours (default: `12`)
+- `--opencode-url <url>`: Connect to an existing `opencode serve` URL
+- `--no-qr`: Suppress terminal QR code output
+
+## Monorepo Architecture
+
+- `apps/daemon` (`browcode`): Node.js CLI daemon serving files, Git, PTY terminals, and coding agents for a workspace folder.
+- `apps/web` (`@browcode/web`): Vite + React 19 web IDE with Monaco Editor, xterm.js, Git panel, search, and AI agent sidebar.
+- `apps/relay` (`@browcode/relay`): Lightweight WebSocket signaling and ciphertext-only fallback relay.
+- `packages/protocol` (`@browcode/protocol`): Shared Zod schemas for RPC methods, events, relay messages, and chunking.
+- `packages/crypto` (`@browcode/crypto`): X25519, HKDF, and AES-256-GCM session encryption built on `@noble` cryptographic libraries.
+- `packages/transport-client` (`@browcode/transport-client`): Browser-side authentication, WebRTC with relay fallback, and RPC client.
+
+## Supported Coding Agents
+
+Browcode integrates with OpenCode (via `@opencode-ai/sdk` targeting OpenCode 1.x) and supports managing agent sign-in/API keys for OpenCode, Claude, Codex, Gemini, and Kiro. Agent credentials are stored on disk on the daemon machine—never in the browser or relay.
+
+## Complete FAQ
+
+### What do I need to get started?
+Install Node.js 20 or newer on the machine that holds your project. Run `npx browcode .` from your project folder to get a pairing link. Install Git there if you want to use the source control panel.
+
+### Can I use Browcode from my phone?
+Yes. Scan the QR code in your terminal to open the workspace in your phone's browser. Your phone needs to be able to reach the web app and relay. Nothing needs to be installed on the phone.
+
+### Does my computer need to stay on?
+Yes. The machine running Browcode needs to stay awake and connected. If you want to close your laptop, you can run Browcode on a remote development machine or VM instead.
+
+### Do I have to pair again after a refresh?
+Your browser saves a reconnect token that lasts 12 hours by default. While the same session is running, you can reopen it in that browser. After the token expires, use the pairing link again.
+
+### Where does my code live?
+Your project stays on the machine running Browcode. The browser requests files as you open them and saves edits back to that same folder.
+
+### What can the relay see?
+The relay sees the room ID, frame sizes, and timing. Your browser and daemon encrypt files, shell output, and agent conversations end to end, even when a direct WebRTC connection is unavailable.
+
+### Who can access my workspace?
+Keep your pairing link and code private. Anyone who pairs can use the files and terminal with the permissions of the account running Browcode.
+
+### Where are agent credentials stored?
+API keys you save are written to disk on the machine running the daemon. The browser and relay do not store them.
