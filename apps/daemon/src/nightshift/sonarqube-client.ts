@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -18,19 +20,66 @@ export interface SonarScanResult {
   mocked?: boolean;
 }
 
+async function resolveSonarTarget(workspaceRoot: string): Promise<{
+  projectKey?: string;
+  org?: string;
+}> {
+  let projectKey: string | undefined;
+  let org: string | undefined;
+
+  // 1. Per-repo sonar-project.properties
+  try {
+    const raw = await fs.readFile(path.join(workspaceRoot, "sonar-project.properties"), "utf8");
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+      const k = trimmed.slice(0, eq).trim();
+      const v = trimmed.slice(eq + 1).trim();
+      if (k === "sonar.projectKey" && v) projectKey = v;
+      if (k === "sonar.organization" && v) org = v;
+    }
+  } catch {
+    // No sonar-project.properties in workspace
+  }
+
+  // 2. Environment fallback
+  projectKey ||= process.env.SONAR_PROJECT_KEY || undefined;
+  org ||= process.env.SONAR_ORG || undefined;
+
+  // 3. Auto-derive from git remote origin (SonarCloud default "<owner>_<repo>")
+  if (!projectKey) {
+    try {
+      const { stdout } = await execFileAsync("git", ["remote", "get-url", "origin"], {
+        cwd: workspaceRoot,
+      });
+      const match = /github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?$/.exec(stdout.trim());
+      if (match?.[1] && match?.[2]) {
+        projectKey = `${match[1]}_${match[2]}`;
+        org ||= match[1].toLowerCase();
+      }
+    } catch {
+      // Not a git repo or no origin remote
+    }
+  }
+
+  return { projectKey, org };
+}
+
 /**
  * Runs SonarQube Cloud analysis (`sonar-scanner`) and polls Quality Gate + open issues.
+ * Resolves projectKey/org per repository (`sonar-project.properties` -> env -> git remote).
  */
 export class SonarQubeClient {
   private readonly hostUrl = process.env.SONAR_HOST_URL || "https://sonarcloud.io";
   private readonly token = process.env.SONAR_TOKEN;
-  private readonly org = process.env.SONAR_ORG;
-  private readonly projectKey = process.env.SONAR_PROJECT_KEY;
-  private readonly mockMode =
-    process.env.NIGHTSHIFT_MOCK_MODE === "true" || !this.token || !this.projectKey;
 
   async scanAndEvaluate(workspaceRoot: string, branch: string): Promise<SonarScanResult> {
-    if (this.mockMode) {
+    const { projectKey, org } = await resolveSonarTarget(workspaceRoot);
+    const mockMode = process.env.NIGHTSHIFT_MOCK_MODE === "true" || !this.token || !projectKey;
+
+    if (mockMode) {
       return {
         gateStatus: "OK",
         issues: [],
@@ -38,6 +87,7 @@ export class SonarQubeClient {
         findingsMarkdown: [
           `# SonarQube Cloud Scan — \`${branch}\` (Mock Mode)`,
           "",
+          `- **Project Key:** \`${projectKey ?? "unconfigured"}\``,
           "- **Quality Gate:** `OK`",
           "- **Open Blocker/Critical Issues:** 0",
         ].join("\n"),
@@ -47,8 +97,8 @@ export class SonarQubeClient {
     await execFileAsync(
       "sonar-scanner",
       [
-        `-Dsonar.projectKey=${this.projectKey}`,
-        ...(this.org ? [`-Dsonar.organization=${this.org}`] : []),
+        `-Dsonar.projectKey=${projectKey}`,
+        ...(org ? [`-Dsonar.organization=${org}`] : []),
         `-Dsonar.host.url=${this.hostUrl}`,
         `-Dsonar.branch.name=${branch}`,
       ],
@@ -61,7 +111,7 @@ export class SonarQubeClient {
 
     const authHeader = `Basic ${Buffer.from(`${this.token}:`).toString("base64")}`;
     const gateRes = await fetch(
-      `${this.hostUrl}/api/qualitygates/project_status?projectKey=${encodeURIComponent(this.projectKey!)}&branch=${encodeURIComponent(branch)}`,
+      `${this.hostUrl}/api/qualitygates/project_status?projectKey=${encodeURIComponent(projectKey)}&branch=${encodeURIComponent(branch)}`,
       { headers: { Authorization: authHeader } },
     );
     const gateJson = (await gateRes.json()) as {
@@ -71,7 +121,7 @@ export class SonarQubeClient {
       gateJson.projectStatus?.status === "OK" ? "OK" : "ERROR";
 
     const issuesRes = await fetch(
-      `${this.hostUrl}/api/issues/search?componentKeys=${encodeURIComponent(this.projectKey!)}&branch=${encodeURIComponent(branch)}&resolved=false&ps=15`,
+      `${this.hostUrl}/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&branch=${encodeURIComponent(branch)}&resolved=false&ps=15`,
       { headers: { Authorization: authHeader } },
     );
     const issuesJson = (await issuesRes.json()) as { issues?: SonarIssue[] };
