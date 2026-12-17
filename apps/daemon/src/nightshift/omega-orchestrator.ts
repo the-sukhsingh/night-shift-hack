@@ -48,11 +48,13 @@ import {
   type TriggerType,
   type WorkflowDAG,
 } from "@nightshift/workflow-engine";
+import type { AgentHost } from "../agent/host.js";
 import { SonarQubeClient } from "./sonarqube-client.js";
 import { TirionAdapter } from "./tirion-adapter.js";
 
 export interface NightShiftOrchestratorOptions {
   workspaceRoot: string;
+  agentHost?: AgentHost;
   emitEvent: <T extends EventTopic>(topic: T, payload: EventPayload<T>) => void;
 }
 
@@ -104,6 +106,12 @@ export class NightShiftOrchestrator {
     };
 
     await this.store.initRun(manifest, tasks);
+
+    if (process.env.NIGHTSHIFT_MOCK_MODE !== "true") {
+      await execFileAsync("git", ["checkout", "-b", branch], {
+        cwd: this.opts.workspaceRoot,
+      }).catch(() => {});
+    }
 
     // Execute overnight loop asynchronously so RPC returns immediately
     void this.executeRunLoop(runId).catch((err) => {
@@ -258,13 +266,15 @@ export class NightShiftOrchestrator {
         continue;
       }
 
-      // Tirion coding worker
+      // Tirion coding worker (or OpenCode fallback when TIRION_API_KEY is unset)
       const mem = await this.readMemory(runId);
       const res = await this.tirion.executeTask({
         workspaceRoot: this.opts.workspaceRoot,
+        userPrompt: manifest.prompt,
         task,
         globalMemory: mem.globalMemory,
         findingsMarkdown: mem.findings ?? "",
+        agentHost: this.opts.agentHost,
       });
 
       if (res.memoryNote) {
@@ -272,6 +282,14 @@ export class NightShiftOrchestrator {
       }
 
       if (res.ok) {
+        if (process.env.NIGHTSHIFT_MOCK_MODE !== "true") {
+          await execFileAsync("git", ["add", "-A"], { cwd: this.opts.workspaceRoot }).catch(() => {});
+          await execFileAsync(
+            "git",
+            ["commit", "-m", `nightshift(${task.id}): ${task.title}`],
+            { cwd: this.opts.workspaceRoot },
+          ).catch(() => {});
+        }
         await this.store.updateTaskStatus(runId, task.id, "[x]");
         this.opts.emitEvent("workflow.stepUpdated", {
           runId,
@@ -288,11 +306,29 @@ export class NightShiftOrchestrator {
       }
     }
 
+    if (process.env.NIGHTSHIFT_MOCK_MODE !== "true") {
+      await execFileAsync("git", ["add", ".nightshift"], { cwd: this.opts.workspaceRoot }).catch(() => {});
+      await execFileAsync(
+        "git",
+        ["commit", "-m", `chore(nightshift): persist state for ${runId}`],
+        { cwd: this.opts.workspaceRoot },
+      ).catch(() => {});
+      await execFileAsync("git", ["push", "-u", "origin", manifest.branch], {
+        cwd: this.opts.workspaceRoot,
+      }).catch(() => {});
+    }
+
     manifest = {
       ...manifest,
       status: "completed",
       finishedAt: new Date().toISOString(),
     };
     await this.store.writeManifest(manifest);
+    this.opts.emitEvent("workflow.stepUpdated", {
+      runId,
+      taskId: "run",
+      status: "[x]",
+      retryCount: 0,
+    });
   }
 }

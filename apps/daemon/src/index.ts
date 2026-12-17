@@ -79,6 +79,7 @@ export async function startDaemon(options: StartDaemonOptions): Promise<RunningD
   const tunnelManager = new TunnelManager((info) => emitEvent("tunnel.updated", info));
   const nightshift = new NightShiftOrchestrator({
     workspaceRoot: fsService.jail.root,
+    agentHost,
     emitEvent,
   });
 
@@ -129,7 +130,12 @@ export async function startDaemon(options: StartDaemonOptions): Promise<RunningD
     emitEvent("fs.watchEvents", { events });
     for (const ev of events) {
       const normalized = ev.path.replace(/\\/g, "/");
-      if (normalized.startsWith(".nightshift/") && ev.kind !== "unlink") {
+      if (
+        normalized.startsWith(".nightshift/") &&
+        !normalized.endsWith("/.lock") &&
+        !normalized.includes(".tmp.") &&
+        ev.kind !== "unlink"
+      ) {
         const match = /\.nightshift\/runs\/([^/]+)\//.exec(normalized);
         const runId = match?.[1] ?? "global";
         void fs
