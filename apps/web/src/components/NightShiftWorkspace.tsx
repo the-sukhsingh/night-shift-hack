@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   AlertTriangle,
@@ -28,49 +28,10 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
-import { useBrowcodeStore } from "../stores/browcode-store.js";
+import { useBrowcodeStore, type NightShiftTask } from "../stores/browcode-store.js";
 
-type TriggerMode = "adhoc" | "cron_create";
 type ChannelId = "github" | "discord" | "slack" | "email";
 type AgentRole = "scanner" | "tirion" | "verifier" | "reporter";
-
-interface ClarifyQuestion {
-  id: string;
-  question: string;
-  options: string[];
-  required: boolean;
-}
-
-interface DagBlock {
-  id: string;
-  template: "sonarqube-remediate" | "test-gen" | "cve-patch" | "repo-audit" | "morning-report";
-  label: string;
-  enabled: boolean;
-}
-
-interface RunTask {
-  id: string;
-  status: "[ ]" | "[/]" | "[x]" | "[!]";
-  role: AgentRole;
-  title: string;
-  retries?: number;
-  maxRetries?: number;
-}
-
-interface ActivityEntry {
-  id: string;
-  time: string;
-  agent: string;
-  message: string;
-}
-
-const DEFAULT_BLOCKS: DagBlock[] = [
-  { id: "n1", template: "sonarqube-remediate", label: "SonarQube Fix", enabled: true },
-  { id: "n2", template: "test-gen", label: "Test Gen", enabled: true },
-  { id: "n3", template: "cve-patch", label: "CVE Patch", enabled: false },
-  { id: "n4", template: "repo-audit", label: "Docs Audit", enabled: false },
-  { id: "n5", template: "morning-report", label: "Morning Report", enabled: true },
-];
 
 const AGENT_TEAM: Array<{
   role: AgentRole;
@@ -86,103 +47,32 @@ const AGENT_TEAM: Array<{
 
 const EASE_SNAPPY = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-function nowTime(): string {
-  return new Date().toLocaleTimeString([], {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 export function NightShiftWorkspace() {
   const transport = useBrowcodeStore((s) => s.transport);
   const connectionState = useBrowcodeStore((s) => s.connectionState);
   const setAppMode = useBrowcodeStore((s) => s.setAppMode);
+  const ns = useBrowcodeStore((s) => s.nightshift);
+  const setNightShift = useBrowcodeStore((s) => s.setNightShift);
+  const pushLog = useBrowcodeStore((s) => s.pushNightShiftLog);
   const isConnected = connectionState.status === "connected" && transport !== null;
 
-  const [prompt, setPrompt] = useState("");
-  const [triggerMode, setTriggerMode] = useState<TriggerMode>("adhoc");
-  const [cronExpr, setCronExpr] = useState("0 23 * * *");
-  const [channels, setChannels] = useState<ChannelId[]>(["github"]);
-  const [blocks, setBlocks] = useState<DagBlock[]>(DEFAULT_BLOCKS);
-  const [questions, setQuestions] = useState<ClarifyQuestion[]>([]);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const [activeRun, setActiveRun] = useState<{
-    runId: string;
-    branch: string;
-    status: string;
-    prMode?: string;
-    tasks: RunTask[];
-    gateStatus?: "OK" | "ERROR";
-  } | null>(null);
-
-  const [feed, setFeed] = useState<ActivityEntry[]>([]);
-
-  const pushLog = (agent: string, message: string) => {
-    setFeed((prev) => [
-      { id: `${Date.now()}-${Math.random()}`, time: nowTime(), agent, message },
-      ...prev.slice(0, 59),
-    ]);
-  };
-
-  useEffect(() => {
-    if (!transport || !activeRun?.runId) return;
-
-    const unsubStep = transport.rpc.onEvent("workflow.stepUpdated", (ev) => {
-      if (ev.runId !== activeRun.runId) return;
-      pushLog(
-        "Omega",
-        `${ev.taskId} ${ev.status === "[/]" ? "started" : ev.status === "[x]" ? "completed" : ev.status}${
-          ev.retryCount > 0 ? ` (retry ${ev.retryCount})` : ""
-        }`,
-      );
-      void transport.rpc.call("workflow.status", { runId: ev.runId }).then((res) => {
-        setActiveRun((prev) =>
-          prev
-            ? {
-                ...prev,
-                status: res.manifest.status,
-                prMode: res.manifest.prMode,
-                tasks: res.tasks as RunTask[],
-              }
-            : prev,
-        );
-      });
-    });
-
-    const unsubGate = transport.rpc.onEvent("sonarqube.gateEvaluated", (ev) => {
-      if (ev.runId !== activeRun.runId) return;
-      pushLog("SonarQube", `Quality Gate ${ev.gateStatus} (${ev.issueCount} issues)`);
-      setActiveRun((prev) => (prev ? { ...prev, gateStatus: ev.gateStatus } : prev));
-    });
-
-    const unsubFile = transport.rpc.onEvent("state.fileChanged", (ev) => {
-      if (ev.runId !== activeRun.runId && ev.runId !== "global") return;
-      pushLog("StateFS", ev.path);
-    });
-
-    return () => {
-      unsubStep();
-      unsubGate();
-      unsubFile();
-    };
-  }, [transport, activeRun?.runId]);
+  const { prompt, triggerMode, cronExpr, channels, blocks, questions, answers, inspectorOpen, activeRun, feed } = ns;
 
   const toggleChannel = (ch: ChannelId) => {
-    setChannels((prev) => (prev.includes(ch) ? prev.filter((c) => c !== ch) : [...prev, ch]));
+    setNightShift({
+      channels: channels.includes(ch) ? channels.filter((c) => c !== ch) : [...channels, ch],
+    });
   };
 
   const toggleBlock = (id: string) => {
-    setBlocks((prev) =>
-      prev.map((b) =>
+    setNightShift({
+      blocks: blocks.map((b) =>
         b.id === id && b.template !== "morning-report" ? { ...b, enabled: !b.enabled } : b,
       ),
-    );
+    });
   };
 
   async function handleLaunch() {
@@ -194,7 +84,7 @@ export function NightShiftWorkspace() {
         triggerType: triggerMode,
       });
       if (clarify.needsClarification && Object.keys(answers).length === 0) {
-        setQuestions(clarify.questions);
+        setNightShift({ questions: clarify.questions });
         pushLog("Clarifier", `Waiting on ${clarify.questions.length} answer(s)`);
         return;
       }
@@ -217,15 +107,17 @@ export function NightShiftWorkspace() {
       pushLog("Omega", `Spawned ${started.branch}`);
       const statusRes = await transport.rpc.call("workflow.status", { runId: started.runId });
 
-      setQuestions([]);
-      setAnswers({});
-      setInspectorOpen(true);
-      setActiveRun({
-        runId: started.runId,
-        branch: started.branch,
-        status: statusRes.manifest.status,
-        prMode: statusRes.manifest.prMode,
-        tasks: statusRes.tasks as RunTask[],
+      setNightShift({
+        questions: [],
+        answers: {},
+        inspectorOpen: true,
+        activeRun: {
+          runId: started.runId,
+          branch: started.branch,
+          status: statusRes.manifest.status,
+          prMode: statusRes.manifest.prMode,
+          tasks: statusRes.tasks as NightShiftTask[],
+        },
       });
     } finally {
       setBusy(false);
@@ -246,7 +138,7 @@ export function NightShiftWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1 bg-background">
-      {/* Left Sidebar: Agent Team Roster (matches SessionSidebar rhythm) */}
+      {/* Left Sidebar: Agent Team Roster */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-sunken/50 lg:flex">
         <div className="flex h-10 items-center justify-between border-b border-border px-3.5">
           <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -308,7 +200,7 @@ export function NightShiftWorkspace() {
         )}
       </aside>
 
-      {/* Center Stage: Trace + Composer (matches AgentChatPanel rhythm) */}
+      {/* Center Stage: Trace + Composer */}
       <main className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-border px-4">
           <div className="flex items-center gap-2 text-xs">
@@ -321,7 +213,7 @@ export function NightShiftWorkspace() {
           </div>
           <button
             type="button"
-            onClick={() => setInspectorOpen((v) => !v)}
+            onClick={() => setNightShift({ inspectorOpen: !inspectorOpen })}
             aria-label="Toggle live trace"
             className="grid size-7 place-items-center rounded-md text-muted-foreground transition-transform duration-150 ease-out hover:bg-muted hover:text-foreground active:scale-[0.97]"
           >
@@ -394,7 +286,7 @@ export function NightShiftWorkspace() {
                         <button
                           key={opt}
                           type="button"
-                          onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: opt }))}
+                          onClick={() => setNightShift({ answers: { ...answers, [q.id]: opt } })}
                           className={cn(
                             "rounded-md px-2.5 py-1 text-xs transition-transform duration-150 ease-out active:scale-[0.97]",
                             answers[q.id] === opt
@@ -417,7 +309,7 @@ export function NightShiftWorkspace() {
                 rows={2}
                 value={prompt}
                 disabled={busy}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e) => setNightShift({ prompt: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -480,7 +372,9 @@ export function NightShiftWorkspace() {
                   <InputGroupButton
                     size="xs"
                     variant="ghost"
-                    onClick={() => setTriggerMode((m) => (m === "adhoc" ? "cron_create" : "adhoc"))}
+                    onClick={() =>
+                      setNightShift({ triggerMode: triggerMode === "adhoc" ? "cron_create" : "adhoc" })
+                    }
                     className={cn(
                       "h-10 gap-1.5 rounded-full px-3 text-sm",
                       triggerMode === "cron_create"
@@ -495,7 +389,7 @@ export function NightShiftWorkspace() {
                   {triggerMode === "cron_create" && (
                     <input
                       value={cronExpr}
-                      onChange={(e) => setCronExpr(e.target.value)}
+                      onChange={(e) => setNightShift({ cronExpr: e.target.value })}
                       aria-label="Cron expression"
                       className="h-8 w-28 rounded-full border border-border bg-sunken px-3 font-mono text-xs text-foreground outline-none"
                     />

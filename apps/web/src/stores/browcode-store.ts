@@ -89,6 +89,56 @@ export function subscribePtyData(ptyId: string, listener: PtyDataListener): () =
   };
 }
 
+export interface NightShiftClarifyQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  required: boolean;
+}
+
+export interface NightShiftDagBlock {
+  id: string;
+  template: "sonarqube-remediate" | "test-gen" | "cve-patch" | "repo-audit" | "morning-report";
+  label: string;
+  enabled: boolean;
+}
+
+export interface NightShiftTask {
+  id: string;
+  status: "[ ]" | "[/]" | "[x]" | "[!]";
+  role: "scanner" | "tirion" | "verifier" | "reporter";
+  title: string;
+  retries?: number;
+  maxRetries?: number;
+}
+
+export interface NightShiftActivityEntry {
+  id: string;
+  time: string;
+  agent: string;
+  message: string;
+}
+
+export interface NightShiftState {
+  prompt: string;
+  triggerMode: "adhoc" | "cron_create";
+  cronExpr: string;
+  channels: Array<"github" | "discord" | "slack" | "email">;
+  blocks: NightShiftDagBlock[];
+  questions: NightShiftClarifyQuestion[];
+  answers: Record<string, string>;
+  inspectorOpen: boolean;
+  activeRun: {
+    runId: string;
+    branch: string;
+    status: string;
+    prMode?: string;
+    tasks: NightShiftTask[];
+    gateStatus?: "OK" | "ERROR";
+  } | null;
+  feed: NightShiftActivityEntry[];
+}
+
 export type AppMode = "agent" | "ide" | "nightshift";
 
 const APP_MODE_KEY = "browcode-app-mode";
@@ -191,6 +241,9 @@ export interface BrowcodeState {
   /** "agent" shows only the chats; "ide" is the full workbench. */
   appMode: AppMode;
   setAppMode: (mode: AppMode) => void;
+  nightshift: NightShiftState;
+  setNightShift: (patch: Partial<NightShiftState>) => void;
+  pushNightShiftLog: (agent: string, message: string) => void;
   /** The collapsible right panel of Agent mode: changes, source control and terminal. */
   agentPanel: AgentPanelState;
   setAgentPanel: (patch: Partial<AgentPanelState>) => void;
@@ -352,6 +405,24 @@ export const useBrowcodeStore = create<BrowcodeState>((set, get) => ({
   showTerminal: true,
   showChat: true,
   appMode: readAppMode(),
+  nightshift: {
+    prompt: "",
+    triggerMode: "adhoc",
+    cronExpr: "0 23 * * *",
+    channels: ["github"],
+    blocks: [
+      { id: "n1", template: "sonarqube-remediate", label: "SonarQube Fix", enabled: true },
+      { id: "n2", template: "test-gen", label: "Test Gen", enabled: true },
+      { id: "n3", template: "cve-patch", label: "CVE Patch", enabled: false },
+      { id: "n4", template: "repo-audit", label: "Docs Audit", enabled: false },
+      { id: "n5", template: "morning-report", label: "Morning Report", enabled: true },
+    ],
+    questions: [],
+    answers: {},
+    inspectorOpen: true,
+    activeRun: null,
+    feed: [],
+  },
   agentPanel: readAgentPanel(),
   agentSidebarOpen: readStoredBool(AGENT_SIDEBAR_KEY, true),
   chatsDrawerOpen: false,
@@ -617,6 +688,26 @@ export const useBrowcodeStore = create<BrowcodeState>((set, get) => ({
       // Storage can be blocked; the mode still applies for this page load.
     }
     set({ appMode: mode });
+  },
+  setNightShift(patch) {
+    set((s) => ({ nightshift: { ...s.nightshift, ...patch } }));
+  },
+  pushNightShiftLog(agent, message) {
+    const time = new Date().toLocaleTimeString([], {
+      hour12: false,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    set((s) => ({
+      nightshift: {
+        ...s.nightshift,
+        feed: [
+          { id: `${Date.now()}-${Math.random()}`, time, agent, message },
+          ...s.nightshift.feed.slice(0, 59),
+        ],
+      },
+    }));
   },
   setQuickOpenVisible: (quickOpenVisible) => set({ quickOpenVisible }),
 
@@ -1281,6 +1372,54 @@ function bindTransportEvents(
               (a, b) => a.port - b.port,
             ),
     }));
+  });
+
+  transport.rpc.onEvent("workflow.stepUpdated", (ev) => {
+    const activeRun = get().nightshift.activeRun;
+    if (!activeRun || ev.runId !== activeRun.runId) return;
+    if (ev.taskId !== "run") {
+      get().pushNightShiftLog(
+        "Omega",
+        `${ev.taskId} ${ev.status === "[/]" ? "started" : ev.status === "[x]" ? "completed" : ev.status}${
+          ev.retryCount > 0 ? ` (retry ${ev.retryCount})` : ""
+        }`,
+      );
+    }
+    void transport.rpc.call("workflow.status", { runId: ev.runId }).then((res) => {
+      set((s) => ({
+        nightshift: {
+          ...s.nightshift,
+          activeRun: s.nightshift.activeRun
+            ? {
+                ...s.nightshift.activeRun,
+                status: res.manifest.status,
+                prMode: res.manifest.prMode,
+                tasks: res.tasks as NightShiftTask[],
+              }
+            : null,
+        },
+      }));
+    });
+  });
+
+  transport.rpc.onEvent("sonarqube.gateEvaluated", (ev) => {
+    const activeRun = get().nightshift.activeRun;
+    if (!activeRun || ev.runId !== activeRun.runId) return;
+    get().pushNightShiftLog("SonarQube", `Quality Gate ${ev.gateStatus} (${ev.issueCount} issues)`);
+    set((s) => ({
+      nightshift: {
+        ...s.nightshift,
+        activeRun: s.nightshift.activeRun
+          ? { ...s.nightshift.activeRun, gateStatus: ev.gateStatus }
+          : null,
+      },
+    }));
+  });
+
+  transport.rpc.onEvent("state.fileChanged", (ev) => {
+    const activeRun = get().nightshift.activeRun;
+    if (!activeRun || (ev.runId !== activeRun.runId && ev.runId !== "global")) return;
+    get().pushNightShiftLog("StateFS", ev.path);
   });
 
   transport.rpc.onEvent("agent.session.updated", (session) => {
