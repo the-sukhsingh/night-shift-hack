@@ -8,7 +8,6 @@ import { Suspense, lazy } from "react";
 import { SITE_MODE } from "./lib/site-config.js";
 import { ConnectPage } from "./routes/ConnectPage.js";
 import { IdePage } from "./routes/IdePage.js";
-import { NightShiftPage } from "./routes/NightShiftPage.js";
 import { PairPage } from "./routes/PairPage.js";
 import { TrainPage } from "./routes/TrainPage.js";
 
@@ -68,12 +67,6 @@ const ideRoute = createRoute({
   component: IdePage,
 });
 
-const nightshiftRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/nightshift",
-  component: NightShiftPage,
-});
-
 const trainRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/train",
@@ -118,7 +111,6 @@ const routeTree = rootRoute.addChildren([
   pairRoute,
   connectRoute,
   ideRoute,
-  nightshiftRoute,
   trainRoute,
   blogIndexRoute,
   blogPostRoute,

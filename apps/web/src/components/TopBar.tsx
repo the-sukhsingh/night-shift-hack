@@ -193,14 +193,7 @@ export function TopBar() {
 
           <span className="h-4 w-px shrink-0 bg-border-strong" aria-hidden="true" />
 
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => void navigate({ to: "/nightshift" })}
-              className="btn-tactile mr-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-400 hover:bg-emerald-500/25 focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              NightShift
-            </button>
+          <div className="flex items-center">
             <PortsMenu />
             <NotificationsMenu />
             <ThemeToggle />
@@ -220,7 +213,7 @@ export function TopBar() {
               <TooltipContent>
                 Keyboard shortcuts
                 <KbdGroup className="ml-2">
-                  {(shortcutKeys("shortcuts", appMode) ?? []).map((k, i) => (
+                  {(shortcutKeys("shortcuts", appMode === "ide" ? "ide" : "agent") ?? []).map((k, i) => (
                     <Kbd key={`${k}${i}`}>{k}</Kbd>
                   ))}
                 </KbdGroup>
@@ -300,6 +293,7 @@ function AppModeSwitch({ mode, onChange }: { mode: AppMode; onChange: (mode: App
   const options: Array<{ id: AppMode; label: string }> = [
     { id: "agent", label: "Agent" },
     { id: "ide", label: "IDE" },
+    { id: "nightshift", label: "NightShift" },
   ];
   return (
     <div className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label="Workspace mode">

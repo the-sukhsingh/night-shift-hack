@@ -8,10 +8,11 @@ export function ShortcutsDialog() {
   const open = useBrowcodeStore((s) => s.shortcutsOpen);
   const setOpen = useBrowcodeStore((s) => s.setShortcutsOpen);
   const mode = useBrowcodeStore((s) => s.appMode);
+  const shortcutMode = mode === "ide" ? "ide" : "agent";
 
   const groups = new Map<string, typeof SHORTCUTS>();
   for (const s of SHORTCUTS) {
-    if (!s.modes.includes(mode)) continue;
+    if (!s.modes.includes(shortcutMode)) continue;
     groups.set(s.group, [...(groups.get(s.group) ?? []), s]);
   }
 

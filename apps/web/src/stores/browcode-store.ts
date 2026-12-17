@@ -89,14 +89,16 @@ export function subscribePtyData(ptyId: string, listener: PtyDataListener): () =
   };
 }
 
-export type AppMode = "agent" | "ide";
+export type AppMode = "agent" | "ide" | "nightshift";
 
 const APP_MODE_KEY = "browcode-app-mode";
 
 /** Agent mode is the default; the last choice is remembered. */
 function readAppMode(): AppMode {
   try {
-    return localStorage.getItem(APP_MODE_KEY) === "ide" ? "ide" : "agent";
+    const saved = localStorage.getItem(APP_MODE_KEY);
+    if (saved === "ide" || saved === "nightshift") return saved;
+    return "agent";
   } catch {
     return "agent";
   }
