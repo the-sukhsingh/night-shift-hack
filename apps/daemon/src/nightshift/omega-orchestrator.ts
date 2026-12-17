@@ -1,6 +1,33 @@
+import { execFile } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+async function resolveGitHubRepo(
+  workspaceRoot: string,
+): Promise<{ owner?: string; repo?: string }> {
+  if (process.env.GITHUB_OWNER && process.env.GITHUB_REPO) {
+    return { owner: process.env.GITHUB_OWNER, repo: process.env.GITHUB_REPO };
+  }
+  try {
+    const { stdout } = await execFileAsync("git", ["remote", "get-url", "origin"], {
+      cwd: workspaceRoot,
+    });
+    const match = /github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?$/.exec(stdout.trim());
+    if (match?.[1] && match?.[2]) {
+      return {
+        owner: process.env.GITHUB_OWNER || match[1],
+        repo: process.env.GITHUB_REPO || match[2],
+      };
+    }
+  } catch {
+    // Not a git repo or no origin remote
+  }
+  return {};
+}
 import type { EventPayload, EventTopic } from "@nightshift/protocol";
 import {
   DiscordAdapter,
@@ -133,9 +160,12 @@ export class NightShiftOrchestrator {
     const mockMode = process.env.NIGHTSHIFT_MOCK_MODE === "true";
     const adapters: ReportAdapter[] = [];
     if (channels.includes("github")) {
+      const { owner, repo } = await resolveGitHubRepo(this.opts.workspaceRoot);
       adapters.push(
         new GitHubAdapter({
           token: process.env.GITHUB_TOKEN,
+          owner,
+          repo,
           mockMode,
         }),
       );
