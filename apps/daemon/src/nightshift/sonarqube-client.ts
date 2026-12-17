@@ -44,11 +44,7 @@ async function resolveSonarTarget(workspaceRoot: string): Promise<{
     // No sonar-project.properties in workspace
   }
 
-  // 2. Environment fallback
-  projectKey ||= process.env.SONAR_PROJECT_KEY || undefined;
-  org ||= process.env.SONAR_ORG || undefined;
-
-  // 3. Auto-derive from git remote origin (SonarCloud default "<owner>_<repo>")
+  // 2. Auto-derive from git remote origin (SonarCloud default "<owner>_<repo>")
   if (!projectKey) {
     try {
       const { stdout } = await execFileAsync("git", ["remote", "get-url", "origin"], {
@@ -57,12 +53,16 @@ async function resolveSonarTarget(workspaceRoot: string): Promise<{
       const match = /github\.com[:/]([^/]+)\/([^/\s]+?)(?:\.git)?$/.exec(stdout.trim());
       if (match?.[1] && match?.[2]) {
         projectKey = `${match[1]}_${match[2]}`;
-        org ||= match[1].toLowerCase();
+        org ||= process.env.SONAR_ORG || match[1].toLowerCase();
       }
     } catch {
       // Not a git repo or no origin remote
     }
   }
+
+  // 3. Environment fallback
+  projectKey ||= process.env.SONAR_PROJECT_KEY || undefined;
+  org ||= process.env.SONAR_ORG || undefined;
 
   return { projectKey, org };
 }
@@ -94,20 +94,39 @@ export class SonarQubeClient {
       };
     }
 
-    await execFileAsync(
-      "sonar-scanner",
-      [
-        `-Dsonar.projectKey=${projectKey}`,
-        ...(org ? [`-Dsonar.organization=${org}`] : []),
-        `-Dsonar.host.url=${this.hostUrl}`,
-        `-Dsonar.branch.name=${branch}`,
-      ],
-      {
+    const scannerArgs = [
+      `-Dsonar.projectKey=${projectKey}`,
+      ...(org ? [`-Dsonar.organization=${org}`] : []),
+      `-Dsonar.host.url=${this.hostUrl}`,
+      `-Dsonar.branch.name=${branch}`,
+    ];
+    const scannerEnv = { ...process.env, SONAR_TOKEN: this.token };
+
+    let scannerNote = "";
+    try {
+      await execFileAsync(process.env.SONAR_SCANNER_BIN || "sonar-scanner", scannerArgs, {
         cwd: workspaceRoot,
         timeout: 10 * 60 * 1000,
-        env: { ...process.env, SONAR_TOKEN: this.token },
-      },
-    );
+        env: scannerEnv,
+        shell: process.platform === "win32",
+      });
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") {
+        try {
+          await execFileAsync("npx", ["-y", "@sonar/scan", ...scannerArgs], {
+            cwd: workspaceRoot,
+            timeout: 10 * 60 * 1000,
+            env: scannerEnv,
+            shell: process.platform === "win32",
+          });
+        } catch (npxErr) {
+          scannerNote = `> Note: Local scanner unavailable (${npxErr instanceof Error ? npxErr.message : String(npxErr)}); queried SonarQube Cloud API directly.`;
+        }
+      } else {
+        scannerNote = `> Note: sonar-scanner exited with error (${err instanceof Error ? err.message : String(err)}); queried SonarQube Cloud API directly.`;
+      }
+    }
 
     const authHeader = `Basic ${Buffer.from(`${this.token}:`).toString("base64")}`;
     const gateRes = await fetch(
@@ -121,7 +140,7 @@ export class SonarQubeClient {
       gateJson.projectStatus?.status === "OK" ? "OK" : "ERROR";
 
     const issuesRes = await fetch(
-      `${this.hostUrl}/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&branch=${encodeURIComponent(branch)}&resolved=false&ps=15`,
+      `${this.hostUrl}/api/issues/search?componentKeys=${encodeURIComponent(projectKey)}&resolved=false&ps=15`,
       { headers: { Authorization: authHeader } },
     );
     const issuesJson = (await issuesRes.json()) as { issues?: SonarIssue[] };
@@ -130,8 +149,10 @@ export class SonarQubeClient {
     const findingsMarkdown = [
       `# SonarQube Cloud Scan — \`${branch}\``,
       "",
+      `- **Project Key:** \`${projectKey}\``,
       `- **Quality Gate:** \`${gateStatus}\``,
       `- **Open Issues:** ${issues.length}`,
+      ...(scannerNote ? ["", scannerNote] : []),
       "",
       ...issues.map(
         (i) => `- **[${i.severity}]** \`${i.component}:${i.line ?? 0}\` — ${i.message}`,
