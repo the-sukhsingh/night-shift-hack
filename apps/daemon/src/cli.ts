@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import qrcode from "qrcode-terminal";
@@ -57,13 +58,33 @@ const daemon = await startDaemon({
   openCodeBaseUrl: values["opencode-url"],
 });
 
+function copyToClipboard(text: string): boolean {
+  const candidates: Array<[string, string[]]> =
+    process.platform === "win32"
+      ? [["clip", []]]
+      : process.platform === "darwin"
+        ? [["pbcopy", []]]
+        : [
+            ["wl-copy", []],
+            ["xclip", ["-selection", "clipboard"]],
+          ];
+
+  for (const [cmd, args] of candidates) {
+    const res = spawnSync(cmd, args, { input: text, stdio: ["pipe", "ignore", "ignore"] });
+    if (res.status === 0) return true;
+  }
+  return false;
+}
+
+const copied = copyToClipboard(daemon.pairingToken);
+
 console.log("\n==================================================");
-console.log("  Browcode Daemon Ready (E2EE)");
+console.log("  NightShift Daemon Ready (E2EE)");
 console.log("==================================================");
 console.log(`  Workspace : ${daemon.workspaceRoot}`);
 console.log(`  Relay     : ${relayUrl}`);
 console.log(`  Open URL  : ${daemon.pairingUrl}`);
-console.log(`  Pair Code : ${daemon.pairingToken}`);
+console.log(`  Pair Code : ${daemon.pairingToken}${copied ? "  (copied to clipboard)" : ""}`);
 console.log("==================================================\n");
 
 if (!values["no-qr"]) {
