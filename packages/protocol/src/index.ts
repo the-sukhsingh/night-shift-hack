@@ -8,4 +8,5 @@ export * from "./pty.js";
 export * from "./agent.js";
 export * from "./push.js";
 export * from "./tunnel.js";
+export * from "./nightshift.js";
 export * from "./rpc.js";

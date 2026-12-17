@@ -81,6 +81,25 @@ import {
   TunnelStopParamsSchema,
 } from "./tunnel.js";
 import {
+  ReportDispatchParamsSchema,
+  ReportDispatchResultSchema,
+  SonarQubeGateEvaluatedEventSchema,
+  SonarQubeScanParamsSchema,
+  SonarQubeScanResultSchema,
+  StateFileChangedEventSchema,
+  StateReadMemoryParamsSchema,
+  StateReadMemoryResultSchema,
+  WorkflowClarifyParamsSchema,
+  WorkflowClarifyResultSchema,
+  WorkflowCompileParamsSchema,
+  WorkflowCompileResultSchema,
+  WorkflowStartParamsSchema,
+  WorkflowStartResultSchema,
+  WorkflowStatusParamsSchema,
+  WorkflowStatusResultSchema,
+  WorkflowStepUpdatedEventSchema,
+} from "./nightshift.js";
+import {
   ReconnectTokenRotateResultSchema,
   SessionInfoResultSchema,
   WorkspaceInfoSchema,
@@ -208,6 +227,14 @@ export const RpcMethodSchemas = {
   "tunnel.list": { params: EmptyParamsSchema, result: TunnelListResultSchema },
   "tunnel.start": { params: TunnelStartParamsSchema, result: TunnelInfoSchema },
   "tunnel.stop": { params: TunnelStopParamsSchema, result: OkResultSchema },
+
+  "workflow.clarify": { params: WorkflowClarifyParamsSchema, result: WorkflowClarifyResultSchema },
+  "workflow.compile": { params: WorkflowCompileParamsSchema, result: WorkflowCompileResultSchema },
+  "workflow.start": { params: WorkflowStartParamsSchema, result: WorkflowStartResultSchema },
+  "workflow.status": { params: WorkflowStatusParamsSchema, result: WorkflowStatusResultSchema },
+  "state.readMemory": { params: StateReadMemoryParamsSchema, result: StateReadMemoryResultSchema },
+  "sonarqube.scan": { params: SonarQubeScanParamsSchema, result: SonarQubeScanResultSchema },
+  "report.dispatch": { params: ReportDispatchParamsSchema, result: ReportDispatchResultSchema },
 } as const;
 
 export type RpcMethod = keyof typeof RpcMethodSchemas;
@@ -232,6 +259,9 @@ export const EventTopicSchemas = {
   "agent.providers.changed": AgentProvidersChangedEventSchema,
   "agent.mode.changed": z.object({ adapterId: z.string(), mode: AgentModeSchema }),
   "tunnel.updated": TunnelInfoSchema,
+  "workflow.stepUpdated": WorkflowStepUpdatedEventSchema,
+  "state.fileChanged": StateFileChangedEventSchema,
+  "sonarqube.gateEvaluated": SonarQubeGateEvaluatedEventSchema,
 } as const;
 
 export type EventTopic = keyof typeof EventTopicSchemas;

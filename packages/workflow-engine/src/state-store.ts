@@ -174,10 +174,26 @@ export class StateStore {
     const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
     try {
       await fs.writeFile(tmpPath, content, 'utf8');
-      await fs.rename(tmpPath, targetPath);
+      await this.renameWithRetry(tmpPath, targetPath);
     } finally {
       await fs.rm(tmpPath, { force: true }).catch(() => {});
       await fs.rm(lockPath, { force: true }).catch(() => {});
+    }
+  }
+
+  private async renameWithRetry(src: string, dest: string, attempts = 6): Promise<void> {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        await fs.rename(src, dest);
+        return;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if ((code === 'EPERM' || code === 'EBUSY' || code === 'EACCES') && i < attempts - 1) {
+          await new Promise((r) => setTimeout(r, 20 * (i + 1)));
+          continue;
+        }
+        throw err;
+      }
     }
   }
 
