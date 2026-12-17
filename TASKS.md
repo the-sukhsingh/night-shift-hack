@@ -18,10 +18,10 @@
 - [x] **Job 2.5:** Write unit tests (`vitest`) for `StateStore`, parser, DAG, and `ClarifierGate`
 
 ## Task 3: Omega VM, Tirion & SonarQube Cloud Integration (`apps/daemon`)
-- [ ] **Job 3.1:** Port `apps/daemon` (`fs.*`, `git.*`, `pty.*`) and extend with `workflow.*`, `state.*`, `sonarqube.*`, `report.*` RPCs
-- [ ] **Job 3.2:** Implement Tirion coding worker adapter & Omega orchestrator loop
-- [ ] **Job 3.3:** Implement SonarQube Cloud scanner runner & bounded auto-remediation loop (`maxRetries = 3`, Draft PR fallback)
-- [ ] **Job 3.4:** Add `.nightshift/` file watcher streaming live diffs to `apps/web`
+- [x] **Job 3.1:** Port `apps/daemon` (`fs.*`, `git.*`, `pty.*`) and extend with `workflow.*`, `state.*`, `sonarqube.*`, `report.*` RPCs
+- [x] **Job 3.2:** Implement Tirion coding worker adapter & Omega orchestrator loop
+- [x] **Job 3.3:** Implement SonarQube Cloud scanner runner & bounded auto-remediation loop (`maxRetries = 3`, Draft PR fallback)
+- [x] **Job 3.4:** Add `.nightshift/` file watcher streaming live diffs to `apps/web`
 
 ## Task 4: Multi-Channel Morning Reporters (`packages/reporters`)
 - [x] **Job 4.1:** Implement `ReportSynthesizer` (`report.md` generator)
