@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   AlertTriangle,
-  ArrowUp,
   Check,
   Clock,
   Code2,
@@ -12,6 +12,21 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupTextarea,
+} from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
 import { useBrowcodeStore } from "../stores/browcode-store.js";
 
@@ -396,10 +411,12 @@ export function NightShiftWorkspace() {
               </div>
             )}
 
-            <div className="rounded-xl border border-border bg-surface p-2.5 focus-within:ring-1 focus-within:ring-line">
-              <textarea
+            <InputGroup className="h-auto rounded-[24px] border-transparent bg-control ring-0 dark:bg-muted has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-0 shadow-[0_0_0_1px_rgb(0_0_0/0.04),0_1px_3px_rgb(0_0_0/0.04),0_4px_14px_-2px_rgb(0_0_0/0.06)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_1px_2px_rgb(0_0_0/0.5),0_10px_32px_-6px_rgb(0_0_0/0.6)] has-[[data-slot=input-group-control]:focus-visible]:shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.05),0_6px_20px_-2px_rgb(0_0_0/0.09)] dark:has-[[data-slot=input-group-control]:focus-visible]:shadow-[inset_0_1px_0_rgb(255_255_255/0.09),0_1px_2px_rgb(0_0_0/0.55),0_14px_40px_-6px_rgb(0_0_0/0.7)]">
+              <InputGroupTextarea
                 ref={textareaRef}
+                rows={2}
                 value={prompt}
+                disabled={busy}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
@@ -407,92 +424,107 @@ export function NightShiftWorkspace() {
                     void handleLaunch();
                   }
                 }}
-                rows={2}
-                placeholder="Fix SonarQube blockers, add unit tests, and open a PR…"
-                className="w-full resize-none bg-transparent px-1 py-0.5 text-sm text-foreground placeholder:text-faint outline-none"
+                placeholder="Tell Tirion & Omega what to fix, test, or audit overnight…"
+                aria-label="NightShift prompt"
+                className="max-h-56 min-h-20 px-5 pt-4 text-[15px] leading-relaxed placeholder:text-muted-foreground/80"
               />
 
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  <button
-                    type="button"
+              <InputGroupAddon align="block-end" className="min-w-0 justify-between gap-2 px-3 pt-1 pb-3">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <InputGroupButton
+                          size="icon-sm"
+                          variant="ghost"
+                          className="size-10 rounded-full bg-muted text-foreground hover:bg-surface-hover dark:bg-foreground/10 dark:hover:bg-foreground/15 [&_svg]:size-4.5"
+                          aria-label="Configure workflows and report channels"
+                          disabled={busy}
+                        />
+                      }
+                    >
+                      <PlusIcon />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" side="top" className="w-56">
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel>Wildcard Workflows</DropdownMenuLabel>
+                        {blocks
+                          .filter((b) => b.template !== "morning-report")
+                          .map((b) => (
+                            <DropdownMenuCheckboxItem
+                              key={b.id}
+                              checked={b.enabled}
+                              onCheckedChange={() => toggleBlock(b.id)}
+                            >
+                              {b.label}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                      </DropdownMenuGroup>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel>Morning Report Channels</DropdownMenuLabel>
+                        {(["github", "slack", "discord", "email"] as ChannelId[]).map((ch) => (
+                          <DropdownMenuCheckboxItem
+                            key={ch}
+                            checked={channels.includes(ch)}
+                            onCheckedChange={() => toggleChannel(ch)}
+                            className="capitalize"
+                          >
+                            {ch}
+                          </DropdownMenuCheckboxItem>
+                        ))}
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <InputGroupButton
+                    size="xs"
+                    variant="ghost"
                     onClick={() => setTriggerMode((m) => (m === "adhoc" ? "cron_create" : "adhoc"))}
                     className={cn(
-                      "inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11px] font-medium transition-transform duration-150 ease-out active:scale-[0.97]",
+                      "h-10 gap-1.5 rounded-full px-3 text-sm",
                       triggerMode === "cron_create"
-                        ? "bg-control text-foreground ring-1 ring-line"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        ? "bg-muted text-foreground"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    <Clock className="size-3" />
-                    {triggerMode === "cron_create" ? "Cron" : "Now"}
-                  </button>
+                    <Clock className="size-3.5" />
+                    <span>{triggerMode === "cron_create" ? "Scheduled" : "Run now"}</span>
+                  </InputGroupButton>
 
                   {triggerMode === "cron_create" && (
                     <input
                       value={cronExpr}
                       onChange={(e) => setCronExpr(e.target.value)}
                       aria-label="Cron expression"
-                      className="h-6 w-24 rounded-md border border-border bg-sunken px-1.5 font-mono text-[11px] text-foreground outline-none"
+                      className="h-8 w-28 rounded-full border border-border bg-sunken px-3 font-mono text-xs text-foreground outline-none"
                     />
                   )}
-
-                  <span className="mx-1 h-3.5 w-px bg-border" />
-
-                  {blocks
-                    .filter((b) => b.template !== "morning-report")
-                    .map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => toggleBlock(b.id)}
-                        className={cn(
-                          "h-6 rounded-md px-2 text-[11px] transition-transform duration-150 ease-out active:scale-[0.97]",
-                          b.enabled
-                            ? "bg-muted text-foreground"
-                            : "text-faint hover:text-muted-foreground",
-                        )}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <div className="hidden items-center gap-0.5 sm:flex">
-                    {(["github", "slack", "discord"] as ChannelId[]).map((ch) => (
-                      <button
-                        key={ch}
-                        type="button"
-                        onClick={() => toggleChannel(ch)}
-                        className={cn(
-                          "h-6 rounded-md px-1.5 text-[11px] capitalize transition-transform duration-150 ease-out active:scale-[0.97]",
-                          channels.includes(ch)
-                            ? "bg-muted text-foreground"
-                            : "text-faint hover:text-muted-foreground",
-                        )}
-                      >
-                        {ch}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
+                <div className="flex items-center gap-2">
+                  <span className="hidden font-mono text-xs text-faint sm:inline">
+                    {blocks.filter((b) => b.enabled && b.template !== "morning-report").length} workflows ·{" "}
+                    {channels.length} channels
+                  </span>
+                  <InputGroupButton
                     type="button"
+                    size="icon-sm"
+                    variant="default"
                     disabled={!isConnected || !prompt.trim() || busy}
                     onClick={() => void handleLaunch()}
                     aria-label="Dispatch NightShift"
-                    className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground transition-transform duration-150 ease-out active:scale-[0.95] disabled:opacity-40"
+                    className="size-10 rounded-full transition-transform duration-150 ease-out active:scale-[0.95] [&_svg]:size-4.5"
                   >
                     {busy ? (
-                      <Loader2 className="size-3.5 animate-spin" style={{ animationDuration: "650ms" }} />
+                      <Loader2 className="size-4 animate-spin" style={{ animationDuration: "650ms" }} />
                     ) : (
-                      <ArrowUp className="size-3.5" />
+                      <ArrowUpIcon weight="bold" />
                     )}
-                  </button>
+                  </InputGroupButton>
                 </div>
-              </div>
-            </div>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
         </div>
       </main>
